@@ -1,49 +1,51 @@
-# See https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
+# Environment / secrets
+.env
+.env.*
+!.env.example
 
-# compiled output
-dist
-tmp
-out-tsc
+# Java / Spring
+backend/target/
+target/
+*.class
+
+# Node / frontend
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+out-tsc/
 *.tsbuildinfo
-.expo
-.expo-shared
-
-# dependencies
-node_modules
 
 # IDEs and editors
-/.idea
+.idea/
+*.iml
 .project
 .classpath
 .c9/
 *.launch
 .settings/
 *.sublime-workspace
-
-# IDE - VSCode
 .vscode/*
 !.vscode/settings.json
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
 
-# misc
-/.sass-cache
-/connect.lock
-/coverage
-/libpeerconnection.log
+# Tool caches / coverage
+.cache/
+.local/
+.sass-cache/
+coverage/
+tmp/
+.expo/
+.expo-shared/
+
+# Logs
 npm-debug.log
 yarn-error.log
 testem.log
-/typings
+libpeerconnection.log
 
-# System Files
+# System files
 .DS_Store
 Thumbs.db
-
-.cursor/rules/nx-rules.mdc
-.github/instructions/nx.instructions.md
-
-# Replit
-.cache/
-.local/
