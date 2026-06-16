@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aew}
+      POSTGRES_USER: ${POSTGRES_USER:-aew}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aew}
+    ports: ["5432:5432"]
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aew} -d ${POSTGRES_DB:-aew}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  ollama:
+    image: ollama/ollama:latest
+    ports: ["11434:11434"]
+    volumes: [ollama_data:/root/.ollama]
+  backend:
+    build: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-aew}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-aew}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-aew}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OLLAMA_BASE_URL: http://ollama:11434
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost
+    ports: ["8080:8080"]
+  frontend:
+    build: ./frontend
+    depends_on: [backend]
+    ports: ["5173:80"]
+volumes:
+  postgres_data:
+  ollama_data:
