@@ -3,20 +3,40 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AI Enterprise Workspace API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: documents
+    description: Document upload and RAG operations
+  - name: chat
+    description: AI chat operations
+  - name: sql
+    description: SQL Analytics Agent operations
+  - name: meetings
+    description: Meeting notes summarizer operations
+  - name: resumes
+    description: Resume screening operations
+  - name: codereview
+    description: Code review operations
+  - name: research
+    description: Multi-agent research operations
+  - name: workflows
+    description: Workflow automation operations
+  - name: dashboard
+    description: Admin dashboard operations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +44,989 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # Auth
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Bad request
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Unauthorized
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+
+  # Documents
+  /documents:
+    get:
+      operationId: listDocuments
+      tags: [documents]
+      summary: List all documents
+      responses:
+        "200":
+          description: List of documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Document"
+
+  /documents/{id}:
+    get:
+      operationId: getDocument
+      tags: [documents]
+      summary: Get a document by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "404":
+          description: Not found
+
+    delete:
+      operationId: deleteDocument
+      tags: [documents]
+      summary: Delete a document
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  # Chat (RAG)
+  /chat/ask:
+    post:
+      operationId: askDocument
+      tags: [chat]
+      summary: Ask a question about uploaded documents (RAG)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatAskInput"
+      responses:
+        "200":
+          description: AI answer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatAnswer"
+
+  /chat/history:
+    get:
+      operationId: getChatHistory
+      tags: [chat]
+      summary: Get chat history
+      responses:
+        "200":
+          description: Chat history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+
+  # SQL Agent
+  /sql/query:
+    post:
+      operationId: runSqlQuery
+      tags: [sql]
+      summary: Convert natural language to SQL and run it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SqlQueryInput"
+      responses:
+        "200":
+          description: Query result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SqlQueryResult"
+
+  /sql/history:
+    get:
+      operationId: getSqlHistory
+      tags: [sql]
+      summary: Get SQL query history
+      responses:
+        "200":
+          description: SQL history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SqlQueryResult"
+
+  # Meetings
+  /meetings:
+    get:
+      operationId: listMeetings
+      tags: [meetings]
+      summary: List all meeting notes
+      responses:
+        "200":
+          description: List of meetings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Meeting"
+
+    post:
+      operationId: createMeeting
+      tags: [meetings]
+      summary: Create and summarize a meeting from transcript
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MeetingInput"
+      responses:
+        "201":
+          description: Meeting created with summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Meeting"
+
+  /meetings/{id}:
+    get:
+      operationId: getMeeting
+      tags: [meetings]
+      summary: Get a meeting by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Meeting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Meeting"
+        "404":
+          description: Not found
+
+    delete:
+      operationId: deleteMeeting
+      tags: [meetings]
+      summary: Delete a meeting
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # Resumes
+  /resumes:
+    get:
+      operationId: listResumes
+      tags: [resumes]
+      summary: List all resume analyses
+      responses:
+        "200":
+          description: List of resumes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ResumeAnalysis"
+
+    post:
+      operationId: analyzeResume
+      tags: [resumes]
+      summary: Analyze and score a resume against a job description
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResumeInput"
+      responses:
+        "201":
+          description: Resume analyzed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResumeAnalysis"
+
+  /resumes/{id}:
+    get:
+      operationId: getResume
+      tags: [resumes]
+      summary: Get a resume analysis
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Resume analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResumeAnalysis"
+        "404":
+          description: Not found
+
+    delete:
+      operationId: deleteResume
+      tags: [resumes]
+      summary: Delete a resume analysis
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # Code Review
+  /codereview:
+    get:
+      operationId: listCodeReviews
+      tags: [codereview]
+      summary: List all code reviews
+      responses:
+        "200":
+          description: List of code reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CodeReview"
+
+    post:
+      operationId: createCodeReview
+      tags: [codereview]
+      summary: Submit code for AI review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CodeReviewInput"
+      responses:
+        "201":
+          description: Code reviewed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeReview"
+
+  /codereview/{id}:
+    get:
+      operationId: getCodeReview
+      tags: [codereview]
+      summary: Get a code review
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Code review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeReview"
+        "404":
+          description: Not found
+
+    delete:
+      operationId: deleteCodeReview
+      tags: [codereview]
+      summary: Delete a code review
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # Research
+  /research:
+    get:
+      operationId: listResearchJobs
+      tags: [research]
+      summary: List all research jobs
+      responses:
+        "200":
+          description: List of research jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ResearchJob"
+
+    post:
+      operationId: createResearchJob
+      tags: [research]
+      summary: Start a multi-agent research job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResearchInput"
+      responses:
+        "201":
+          description: Research job started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResearchJob"
+
+  /research/{id}:
+    get:
+      operationId: getResearchJob
+      tags: [research]
+      summary: Get a research job and its results
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Research job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResearchJob"
+        "404":
+          description: Not found
+
+    delete:
+      operationId: deleteResearchJob
+      tags: [research]
+      summary: Delete a research job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # Workflows
+  /workflows:
+    get:
+      operationId: listWorkflows
+      tags: [workflows]
+      summary: List all workflow automations
+      responses:
+        "200":
+          description: List of workflows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Workflow"
+
+    post:
+      operationId: createWorkflow
+      tags: [workflows]
+      summary: Create and execute a workflow from a natural language command
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkflowInput"
+      responses:
+        "201":
+          description: Workflow created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workflow"
+
+  /workflows/{id}:
+    get:
+      operationId: getWorkflow
+      tags: [workflows]
+      summary: Get a workflow by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Workflow
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workflow"
+        "404":
+          description: Not found
+
+  # Dashboard
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get aggregated dashboard statistics
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /dashboard/activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Get recent activity feed across all modules
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
+  /dashboard/usage:
+    get:
+      operationId: getUsageMetrics
+      tags: [dashboard]
+      summary: Get AI usage metrics and cost summary
+      responses:
+        "200":
+          description: Usage metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsageMetrics"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    # Auth
+    RegisterInput:
+      type: object
+      required: [email, password, name, role]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [ADMIN, HR, ENGINEER, MANAGER, EMPLOYEE]
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+
+    User:
+      type: object
+      required: [id, email, name, role, createdAt]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [ADMIN, HR, ENGINEER, MANAGER, EMPLOYEE]
+        createdAt:
+          type: string
+
+    # Documents
+    Document:
+      type: object
+      required: [id, name, type, size, status, uploadedAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+        size:
+          type: integer
+        status:
+          type: string
+          enum: [processing, ready, failed]
+        content:
+          type: ["string", "null"]
+        uploadedAt:
+          type: string
+        userId:
+          type: ["integer", "null"]
+
+    # Chat
+    ChatAskInput:
+      type: object
+      required: [question]
+      properties:
+        question:
+          type: string
+        documentIds:
+          type: array
+          items:
+            type: integer
+
+    ChatAnswer:
+      type: object
+      required: [answer, sources]
+      properties:
+        answer:
+          type: string
+        sources:
+          type: array
+          items:
+            type: string
+        question:
+          type: string
+
+    ChatMessage:
+      type: object
+      required: [id, role, content, createdAt]
+      properties:
+        id:
+          type: integer
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        createdAt:
+          type: string
+
+    # SQL
+    SqlQueryInput:
+      type: object
+      required: [question]
+      properties:
+        question:
+          type: string
+        targetTable:
+          type: ["string", "null"]
+
+    SqlQueryResult:
+      type: object
+      required: [id, question, sql, summary, createdAt]
+      properties:
+        id:
+          type: integer
+        question:
+          type: string
+        sql:
+          type: string
+        summary:
+          type: string
+        results:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    # Meetings
+    MeetingInput:
+      type: object
+      required: [title, transcript]
+      properties:
+        title:
+          type: string
+        transcript:
+          type: string
+        participants:
+          type: ["string", "null"]
+
+    Meeting:
+      type: object
+      required: [id, title, summary, actionItems, decisions, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        transcript:
+          type: ["string", "null"]
+        summary:
+          type: string
+        actionItems:
+          type: array
+          items:
+            type: string
+        decisions:
+          type: array
+          items:
+            type: string
+        participants:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    # Resumes
+    ResumeInput:
+      type: object
+      required: [candidateName, resumeContent, jobDescription]
+      properties:
+        candidateName:
+          type: string
+        resumeContent:
+          type: string
+        jobDescription:
+          type: string
+        jobTitle:
+          type: ["string", "null"]
+
+    ResumeAnalysis:
+      type: object
+      required: [id, candidateName, jobTitle, overallScore, strengths, weaknesses, recommendation, createdAt]
+      properties:
+        id:
+          type: integer
+        candidateName:
+          type: string
+        jobTitle:
+          type: string
+        overallScore:
+          type: number
+        skillsScore:
+          type: ["number", "null"]
+        experienceScore:
+          type: ["number", "null"]
+        projectsScore:
+          type: ["number", "null"]
+        educationScore:
+          type: ["number", "null"]
+        strengths:
+          type: array
+          items:
+            type: string
+        weaknesses:
+          type: array
+          items:
+            type: string
+        recommendation:
+          type: string
+        createdAt:
+          type: string
+
+    # Code Review
+    CodeReviewInput:
+      type: object
+      required: [title, code, language]
+      properties:
+        title:
+          type: string
+        code:
+          type: string
+        language:
+          type: string
+        prUrl:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+
+    CodeReview:
+      type: object
+      required: [id, title, language, summary, issues, suggestions, securityIssues, performanceIssues, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        language:
+          type: string
+        prUrl:
+          type: ["string", "null"]
+        summary:
+          type: string
+        overallScore:
+          type: ["number", "null"]
+        issues:
+          type: array
+          items:
+            type: string
+        suggestions:
+          type: array
+          items:
+            type: string
+        securityIssues:
+          type: array
+          items:
+            type: string
+        performanceIssues:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+
+    # Research
+    ResearchInput:
+      type: object
+      required: [topic]
+      properties:
+        topic:
+          type: string
+        depth:
+          type: string
+          enum: [quick, standard, deep]
+
+    ResearchJob:
+      type: object
+      required: [id, topic, status, createdAt]
+      properties:
+        id:
+          type: integer
+        topic:
+          type: string
+        depth:
+          type: string
+        status:
+          type: string
+          enum: [pending, researching, fact_checking, summarizing, completed, failed]
+        findings:
+          type: ["string", "null"]
+        factChecked:
+          type: ["string", "null"]
+        summary:
+          type: ["string", "null"]
+        finalReport:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        completedAt:
+          type: ["string", "null"]
+
+    # Workflows
+    WorkflowInput:
+      type: object
+      required: [command]
+      properties:
+        command:
+          type: string
+        parameters:
+          type: ["string", "null"]
+
+    Workflow:
+      type: object
+      required: [id, command, status, steps, createdAt]
+      properties:
+        id:
+          type: integer
+        command:
+          type: string
+        status:
+          type: string
+          enum: [pending, running, completed, failed]
+        steps:
+          type: array
+          items:
+            type: string
+        result:
+          type: ["string", "null"]
+        logs:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        completedAt:
+          type: ["string", "null"]
+
+    # Dashboard
+    DashboardStats:
+      type: object
+      required: [totalDocuments, totalMeetings, totalResumes, totalCodeReviews, totalResearchJobs, totalWorkflows, totalChatMessages, totalSqlQueries]
+      properties:
+        totalDocuments:
+          type: integer
+        totalMeetings:
+          type: integer
+        totalResumes:
+          type: integer
+        totalCodeReviews:
+          type: integer
+        totalResearchJobs:
+          type: integer
+        totalWorkflows:
+          type: integer
+        totalChatMessages:
+          type: integer
+        totalSqlQueries:
+          type: integer
+        avgResumeScore:
+          type: ["number", "null"]
+        avgCodeReviewScore:
+          type: ["number", "null"]
+
+    ActivityItem:
+      type: object
+      required: [id, type, title, description, createdAt]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [document, chat, sql, meeting, resume, codereview, research, workflow]
+        title:
+          type: string
+        description:
+          type: string
+        createdAt:
+          type: string
+
+    UsageMetrics:
+      type: object
+      required: [totalRequests, requestsByModule, recentDailyUsage]
+      properties:
+        totalRequests:
+          type: integer
+        requestsByModule:
+          type: object
+          properties:
+            chat:
+              type: integer
+            sql:
+              type: integer
+            meetings:
+              type: integer
+            resumes:
+              type: integer
+            codereview:
+              type: integer
+            research:
+              type: integer
+            workflows:
+              type: integer
+        recentDailyUsage:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailyUsage"
+
+    DailyUsage:
+      type: object
+      required: [date, count]
+      properties:
+        date:
+          type: string
+        count:
+          type: integer
