@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { FileText, Trash2, Plus, X, Search, Filter } from "lucide-react";
+import { FileText, Trash2, Plus, X, Search, Filter, ArrowUpDown } from "lucide-react";
 import Shell from "@/components/layout/shell";
 import { useListDocuments, useDeleteDocument } from "@workspace/api-client-react";
 import { getListDocumentsQueryKey } from "@workspace/api-client-react";
@@ -45,6 +45,7 @@ export default function Documents() {
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState("all");
   const [filterStatus, setFilterStatus] = useState("all");
+  const [sortBy, setSortBy] = useState("newest");
   const { toast } = useToast();
   const qc = useQueryClient();
   const { data: documents, isLoading } = useListDocuments({ query: { queryKey: getListDocumentsQueryKey() } });
@@ -84,14 +85,33 @@ export default function Documents() {
   const allDocs = (documents as Doc[] | undefined) ?? [];
 
   const filtered = useMemo(() => {
-    return allDocs.filter(doc => {
+    const matches = allDocs.filter(doc => {
       const matchesSearch = search.trim() === "" ||
         doc.name.toLowerCase().includes(search.toLowerCase());
       const matchesType = filterType === "all" || doc.type === filterType;
       const matchesStatus = filterStatus === "all" || doc.status === filterStatus;
       return matchesSearch && matchesType && matchesStatus;
     });
-  }, [allDocs, search, filterType, filterStatus]);
+
+    return [...matches].sort((a, b) => {
+      switch (sortBy) {
+        case "newest":
+          return new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime();
+        case "oldest":
+          return new Date(a.uploadedAt).getTime() - new Date(b.uploadedAt).getTime();
+        case "az":
+          return a.name.localeCompare(b.name);
+        case "za":
+          return b.name.localeCompare(a.name);
+        case "largest":
+          return b.size - a.size;
+        case "smallest":
+          return a.size - b.size;
+        default:
+          return 0;
+      }
+    });
+  }, [allDocs, search, filterType, filterStatus, sortBy]);
 
   const hasFilters = search !== "" || filterType !== "all" || filterStatus !== "all";
 
@@ -163,11 +183,11 @@ export default function Documents() {
           </div>
         )}
 
-        {/* Search + filters */}
+        {/* Search + filters + sort */}
         {!isLoading && allDocs.length > 0 && (
-          <div className="flex items-center gap-2 mb-4">
+          <div className="flex items-center gap-2 mb-4 flex-wrap">
             {/* Search input */}
-            <div className="relative flex-1">
+            <div className="relative flex-1 min-w-40">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
               <Input
                 data-testid="input-search-documents"
@@ -215,6 +235,24 @@ export default function Documents() {
                 ))}
               </SelectContent>
             </Select>
+
+            {/* Sort */}
+            <div className="flex items-center gap-1.5">
+              <ArrowUpDown className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+              <Select value={sortBy} onValueChange={setSortBy}>
+                <SelectTrigger data-testid="select-sort-documents" className="h-8 text-xs w-32">
+                  <SelectValue placeholder="Sort" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="newest">Newest first</SelectItem>
+                  <SelectItem value="oldest">Oldest first</SelectItem>
+                  <SelectItem value="az">Name A → Z</SelectItem>
+                  <SelectItem value="za">Name Z → A</SelectItem>
+                  <SelectItem value="largest">Largest file</SelectItem>
+                  <SelectItem value="smallest">Smallest file</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
             {/* Clear filters */}
             {hasFilters && (
