@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { FileText, Trash2, Plus, X } from "lucide-react";
+import { FileText, Trash2, Plus, X, Search, Filter } from "lucide-react";
 import Shell from "@/components/layout/shell";
 import { useListDocuments, useDeleteDocument } from "@workspace/api-client-react";
 import { getListDocumentsQueryKey } from "@workspace/api-client-react";
@@ -28,8 +28,23 @@ const statusColors: Record<string, string> = {
   failed: "bg-red-400/15 text-red-400",
 };
 
+const DOC_TYPES = ["text", "policy", "report", "manual", "faq"];
+const DOC_STATUSES = ["ready", "processing", "failed"];
+
+interface Doc {
+  id: number;
+  name: string;
+  type: string;
+  size: number;
+  status: string;
+  uploadedAt: string;
+}
+
 export default function Documents() {
   const [showForm, setShowForm] = useState(false);
+  const [search, setSearch] = useState("");
+  const [filterType, setFilterType] = useState("all");
+  const [filterStatus, setFilterStatus] = useState("all");
   const { toast } = useToast();
   const qc = useQueryClient();
   const { data: documents, isLoading } = useListDocuments({ query: { queryKey: getListDocumentsQueryKey() } });
@@ -66,9 +81,30 @@ export default function Documents() {
     });
   }
 
+  const allDocs = (documents as Doc[] | undefined) ?? [];
+
+  const filtered = useMemo(() => {
+    return allDocs.filter(doc => {
+      const matchesSearch = search.trim() === "" ||
+        doc.name.toLowerCase().includes(search.toLowerCase());
+      const matchesType = filterType === "all" || doc.type === filterType;
+      const matchesStatus = filterStatus === "all" || doc.status === filterStatus;
+      return matchesSearch && matchesType && matchesStatus;
+    });
+  }, [allDocs, search, filterType, filterStatus]);
+
+  const hasFilters = search !== "" || filterType !== "all" || filterStatus !== "all";
+
+  function clearFilters() {
+    setSearch("");
+    setFilterType("all");
+    setFilterStatus("all");
+  }
+
   return (
     <Shell>
       <div className="p-6 max-w-4xl mx-auto">
+        {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-xl font-semibold">Documents</h1>
@@ -79,6 +115,7 @@ export default function Documents() {
           </Button>
         </div>
 
+        {/* Upload form */}
         {showForm && (
           <div className="border border-border rounded-lg p-5 bg-card mb-6">
             <h2 className="text-sm font-medium mb-4">New Document</h2>
@@ -126,24 +163,126 @@ export default function Documents() {
           </div>
         )}
 
+        {/* Search + filters */}
+        {!isLoading && allDocs.length > 0 && (
+          <div className="flex items-center gap-2 mb-4">
+            {/* Search input */}
+            <div className="relative flex-1">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
+              <Input
+                data-testid="input-search-documents"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Search documents..."
+                className="pl-8 h-8 text-sm"
+              />
+              {search && (
+                <button
+                  data-testid="button-clear-search"
+                  onClick={() => setSearch("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Type filter */}
+            <div className="flex items-center gap-1.5">
+              <Filter className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+              <Select value={filterType} onValueChange={setFilterType}>
+                <SelectTrigger data-testid="select-filter-type" className="h-8 text-xs w-28">
+                  <SelectValue placeholder="Type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All types</SelectItem>
+                  {DOC_TYPES.map(t => (
+                    <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Status filter */}
+            <Select value={filterStatus} onValueChange={setFilterStatus}>
+              <SelectTrigger data-testid="select-filter-status" className="h-8 text-xs w-28">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All statuses</SelectItem>
+                {DOC_STATUSES.map(s => (
+                  <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Clear filters */}
+            {hasFilters && (
+              <button
+                data-testid="button-clear-filters"
+                onClick={clearFilters}
+                className="text-xs text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap flex items-center gap-1"
+              >
+                <X className="w-3 h-3" />
+                Clear
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Result count when filtering */}
+        {!isLoading && hasFilters && allDocs.length > 0 && (
+          <p className="text-xs text-muted-foreground mb-3" data-testid="text-filter-count">
+            {filtered.length === 0
+              ? "No documents match your filters"
+              : `${filtered.length} of ${allDocs.length} document${allDocs.length !== 1 ? "s" : ""}`}
+          </p>
+        )}
+
+        {/* Document list */}
         {isLoading ? (
-          <div className="space-y-2">{[1,2,3].map(i => <div key={i} className="h-14 rounded-lg bg-secondary animate-pulse" />)}</div>
-        ) : !documents || documents.length === 0 ? (
+          <div className="space-y-2">
+            {[1, 2, 3].map(i => <div key={i} className="h-14 rounded-lg bg-secondary animate-pulse" />)}
+          </div>
+        ) : allDocs.length === 0 ? (
           <div className="text-center py-16 border border-dashed border-border rounded-lg">
             <FileText className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
             <p className="text-sm font-medium">No documents yet</p>
             <p className="text-xs text-muted-foreground mt-1">Upload a document to enable AI Q&A</p>
           </div>
+        ) : filtered.length === 0 ? (
+          <div className="text-center py-12 border border-dashed border-border rounded-lg">
+            <Search className="w-7 h-7 text-muted-foreground mx-auto mb-3" />
+            <p className="text-sm font-medium">No matches</p>
+            <p className="text-xs text-muted-foreground mt-1">Try adjusting your search or filters</p>
+            <button
+              onClick={clearFilters}
+              className="mt-3 text-xs text-primary hover:underline"
+              data-testid="button-clear-filters-empty"
+            >
+              Clear filters
+            </button>
+          </div>
         ) : (
           <div className="space-y-2">
-            {(documents as Array<{ id: number; name: string; type: string; size: number; status: string; uploadedAt: string }>).map((doc) => (
-              <div key={doc.id} data-testid={`card-document-${doc.id}`} className="flex items-center gap-4 p-4 border border-border rounded-lg bg-card hover:border-border/80 transition-colors">
+            {filtered.map((doc) => (
+              <div
+                key={doc.id}
+                data-testid={`card-document-${doc.id}`}
+                className="flex items-center gap-4 p-4 border border-border rounded-lg bg-card hover:border-border/80 transition-colors"
+              >
                 <div className="w-8 h-8 rounded bg-primary/10 flex items-center justify-center flex-shrink-0">
                   <FileText className="w-4 h-4 text-primary" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{doc.name}</p>
-                  <p className="text-xs text-muted-foreground">{doc.type} · {(doc.size / 1000).toFixed(1)}kb · {new Date(doc.uploadedAt).toLocaleDateString()}</p>
+                  <p className="text-sm font-medium truncate">
+                    {search.trim() ? (
+                      <HighlightedText text={doc.name} highlight={search} />
+                    ) : doc.name}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {doc.type} · {(doc.size / 1000).toFixed(1)}kb · {new Date(doc.uploadedAt).toLocaleDateString()}
+                  </p>
                 </div>
                 <span className={cn("text-xs px-2 py-0.5 rounded-full font-medium", statusColors[doc.status] ?? "bg-muted text-muted-foreground")}>
                   {doc.status}
@@ -161,5 +300,22 @@ export default function Documents() {
         )}
       </div>
     </Shell>
+  );
+}
+
+function HighlightedText({ text, highlight }: { text: string; highlight: string }) {
+  if (!highlight.trim()) return <>{text}</>;
+  const regex = new RegExp(`(${highlight.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi");
+  const parts = text.split(regex);
+  return (
+    <>
+      {parts.map((part, i) =>
+        regex.test(part) ? (
+          <mark key={i} className="bg-primary/25 text-foreground rounded-sm px-0.5">{part}</mark>
+        ) : (
+          <span key={i}>{part}</span>
+        )
+      )}
+    </>
   );
 }
