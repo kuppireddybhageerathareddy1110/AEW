@@ -1,0 +1,3 @@
+- [AEW Dark Theme](aew-dark-theme.md) — never use `@apply dark` in body; dark-only via `:root`, no `.dark` class needed
+- [AEW CustomFetch Export](aew-customfetch-export.md) — `customFetch` must be explicitly exported from `lib/api-client-react/src/index.ts`
+- [AEW JSON Columns](aew-json-columns.md) — JSON columns stored as TEXT; always stringify on insert, parse on select
